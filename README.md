@@ -1,6 +1,6 @@
 # SigmaOS-terminal-text-effects
 
-Terminal Text Effects for SigmaOS inspired by SigmaOS Linux
+Terminal Text Effects for SigmaOS SigmaOS-native component
 
 - **Category:** Utilities
 - **Engine:** text_effects
