@@ -8,7 +8,6 @@
 //! and supports multi-line composition. Deterministic — fonts are
 //! embedded, no external data files needed.
 
-use std::fmt;
 use std::path::PathBuf;
 
 /// A bitmap font: each char maps to rows of '#'/' '.
@@ -75,7 +74,10 @@ pub fn font_standard() -> Font {
         ("&", [" ##  ", "#  # ", " ##  ", "# #  ", " ## #"]),
     ];
     for (ch, rows) in glyphs {
-        f.insert(ch.chars().next().unwrap(), rows.iter().map(|s| s.to_string()).collect());
+        f.insert(
+            ch.chars().next().unwrap(),
+            rows.iter().map(|s| s.to_string()).collect(),
+        );
     }
     // lowercase → uppercase mapping handled at render
     f
@@ -89,14 +91,18 @@ pub fn render_banner(text: &str, font: &Font) -> Vec<String> {
     for ch in upper.chars() {
         if let Some(glyph) = font.get(&ch) {
             for (i, row) in glyph.iter().enumerate() {
-                if !first { rows[i].push(' '); }
+                if !first {
+                    rows[i].push(' ');
+                }
                 rows[i].push_str(row);
             }
         } else {
             // unknown char → blank glyph width
-            for i in 0..5 {
-                if !first { rows[i].push(' '); }
-                rows[i].push_str("     ");
+            for row in rows.iter_mut() {
+                if !first {
+                    row.push(' ');
+                }
+                row.push_str("     ");
             }
         }
         first = false;
@@ -166,35 +172,68 @@ pub fn apply_effect(lines: &[String], effect: &Effect) -> Vec<String> {
     match effect {
         Effect::None => lines.to_vec(),
         Effect::Box => box_border(lines),
-        Effect::Bold => lines.iter().map(|l| format!("{}{}{}", ANSI_BOLD, l, ANSI_RESET)).collect(),
-        Effect::Dim => lines.iter().map(|l| format!("{}{}{}", ANSI_DIM, l, ANSI_RESET)).collect(),
-        Effect::Inverse => lines.iter().map(|l| format!("{}{}{}", ANSI_INVERSE, l, ANSI_RESET)).collect(),
-        Effect::Blink => lines.iter().map(|l| format!("{}{}{}", ANSI_BLINK, l, ANSI_RESET)).collect(),
-        Effect::Underline => lines.iter().map(|l| format!("{}{}{}", ANSI_UNDERLINE, l, ANSI_RESET)).collect(),
+        Effect::Bold => lines
+            .iter()
+            .map(|l| format!("{}{}{}", ANSI_BOLD, l, ANSI_RESET))
+            .collect(),
+        Effect::Dim => lines
+            .iter()
+            .map(|l| format!("{}{}{}", ANSI_DIM, l, ANSI_RESET))
+            .collect(),
+        Effect::Inverse => lines
+            .iter()
+            .map(|l| format!("{}{}{}", ANSI_INVERSE, l, ANSI_RESET))
+            .collect(),
+        Effect::Blink => lines
+            .iter()
+            .map(|l| format!("{}{}{}", ANSI_BLINK, l, ANSI_RESET))
+            .collect(),
+        Effect::Underline => lines
+            .iter()
+            .map(|l| format!("{}{}{}", ANSI_UNDERLINE, l, ANSI_RESET))
+            .collect(),
         Effect::Rainbow => {
             // cycle through 6 hues across lines
             let colors = [196u8, 208, 226, 46, 51, 21];
-            lines.iter().enumerate()
-                .map(|(i, l)| format!("{}{}{}", ansi_fg_256(colors[i % colors.len()]), l, ANSI_RESET))
+            lines
+                .iter()
+                .enumerate()
+                .map(|(i, l)| {
+                    format!(
+                        "{}{}{}",
+                        ansi_fg_256(colors[i % colors.len()]),
+                        l,
+                        ANSI_RESET
+                    )
+                })
                 .collect()
         }
         Effect::Tint(c) => {
             let code = ansi_fg_256(*c);
-            lines.iter().map(|l| format!("{}{}{}", code, l, ANSI_RESET)).collect()
+            lines
+                .iter()
+                .map(|l| format!("{}{}{}", code, l, ANSI_RESET))
+                .collect()
         }
         Effect::Glow(c) => {
             let code = ansi_fg_256(*c);
-            lines.iter().map(|l| {
-                let padded = format!(" {} ", l);
-                format!("{}{}{}", code, ANSI_BOLD, padded)
-            }).chain(std::iter::once(ANSI_RESET.to_string())).collect()
+            lines
+                .iter()
+                .map(|l| {
+                    let padded = format!(" {} ", l);
+                    format!("{}{}{}", code, ANSI_BOLD, padded)
+                })
+                .chain(std::iter::once(ANSI_RESET.to_string()))
+                .collect()
         }
     }
 }
 
 /// Wrap lines in a box-drawing border.
 pub fn box_border(lines: &[String]) -> Vec<String> {
-    if lines.is_empty() { return vec![]; }
+    if lines.is_empty() {
+        return vec![];
+    }
     let w = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0);
     let mut out = vec![format!("┌{}┐", "─".repeat(w + 2))];
     for l in lines {
@@ -207,14 +246,19 @@ pub fn box_border(lines: &[String]) -> Vec<String> {
 
 /// Center each line to given width.
 pub fn center(lines: &[String], width: usize) -> Vec<String> {
-    lines.iter().map(|l| {
-        let len = l.chars().count();
-        if len >= width { return l.clone(); }
-        let total = width - len;
-        let left = total / 2;
-        let right = total - left;
-        format!("{}{}{}", " ".repeat(left), l, " ".repeat(right))
-    }).collect()
+    lines
+        .iter()
+        .map(|l| {
+            let len = l.chars().count();
+            if len >= width {
+                return l.clone();
+            }
+            let total = width - len;
+            let left = total / 2;
+            let right = total - left;
+            format!("{}{}{}", " ".repeat(left), l, " ".repeat(right))
+        })
+        .collect()
 }
 
 /// The effects engine: compose render+effect+layout.
@@ -223,7 +267,9 @@ pub struct TextEffects {
 }
 impl TextEffects {
     pub fn new() -> Self {
-        Self { font: font_standard() }
+        Self {
+            font: font_standard(),
+        }
     }
 
     /// Full pipeline: text → banner → effect → optional center.
@@ -246,10 +292,25 @@ impl TextEffects {
 
     /// List available effects.
     pub fn list_effects() -> Vec<&'static str> {
-        vec!["none","box","bold","dim","inverse","blink","underline","rainbow","tint:N","glow:N"]
+        vec![
+            "none",
+            "box",
+            "bold",
+            "dim",
+            "inverse",
+            "blink",
+            "underline",
+            "rainbow",
+            "tint:N",
+            "glow:N",
+        ]
     }
 }
-impl Default for TextEffects { fn default() -> Self { Self::new() } }
+impl Default for TextEffects {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 /// Persistence: saved presets (name → text+effect+width).
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -283,7 +344,9 @@ impl PresetStore {
 impl PresetStore {
     pub fn save(&self, path: &PathBuf) -> Result<(), String> {
         let j = serde_json::to_string_pretty(&self.presets).map_err(|e| e.to_string())?;
-        if let Some(d) = path.parent() { std::fs::create_dir_all(d).map_err(|e| e.to_string())?; }
+        if let Some(d) = path.parent() {
+            std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
+        }
         std::fs::write(path, j).map_err(|e| e.to_string())
     }
     pub fn load(path: &PathBuf) -> Result<Self, String> {
@@ -292,9 +355,16 @@ impl PresetStore {
         Ok(Self { presets })
     }
     pub fn default_path() -> PathBuf {
-        if let Ok(p) = std::env::var("SIGMAOS_BANNER_FILE") { return PathBuf::from(p); }
-        PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| "/tmp".into()))
-            .join(".local/share/sigmaos/banners.json")
+        if let Ok(p) = std::env::var("SIGMAOS_BANNER_FILE") {
+            return PathBuf::from(p);
+        }
+        PathBuf::from(std::env::var("XDG_DATA_HOME").unwrap_or_else(|_| {
+            format!(
+                "{}/.local/share",
+                std::env::var("HOME").unwrap_or_else(|_| "/tmp".into())
+            )
+        }))
+        .join("sigmaos/banners.json")
     }
 }
 
@@ -389,11 +459,19 @@ mod tests {
     #[test]
     fn preset_store() {
         let mut ps = PresetStore::default();
-        ps.add(BannerPreset { name:"welcome".into(), text:"HI".into(),
-            effect:"box".into(), width:Some(40) });
+        ps.add(BannerPreset {
+            name: "welcome".into(),
+            text: "HI".into(),
+            effect: "box".into(),
+            width: Some(40),
+        });
         assert!(ps.get("welcome").is_some());
-        ps.add(BannerPreset { name:"welcome".into(), text:"BYE".into(),
-            effect:"bold".into(), width:None });
+        ps.add(BannerPreset {
+            name: "welcome".into(),
+            text: "BYE".into(),
+            effect: "bold".into(),
+            width: None,
+        });
         assert_eq!(ps.presets.len(), 1);
         assert_eq!(ps.get("welcome").unwrap().text, "BYE");
         assert!(ps.remove("welcome"));
@@ -405,8 +483,12 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("sigmaos-banner-{}", std::process::id()));
         let p = dir.join("banners.json");
         let mut ps = PresetStore::default();
-        ps.add(BannerPreset { name:"test".into(), text:"HELLO".into(),
-            effect:"rainbow".into(), width:None });
+        ps.add(BannerPreset {
+            name: "test".into(),
+            text: "HELLO".into(),
+            effect: "rainbow".into(),
+            width: None,
+        });
         ps.save(&p).unwrap();
         let ps2 = PresetStore::load(&p).unwrap();
         assert_eq!(ps2.presets.len(), 1);
