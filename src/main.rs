@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-terminal-text-effects — banner CLI.
 //!
 //! Usage:
