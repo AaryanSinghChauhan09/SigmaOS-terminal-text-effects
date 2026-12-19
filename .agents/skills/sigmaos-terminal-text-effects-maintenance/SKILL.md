@@ -1,6 +1,6 @@
 ---
 name: sigmaos-terminal-text-effects-maintenance
-description: Maintain SigmaOS-terminal-text-effects (system): Terminal text effects engine
+description: "Maintain SigmaOS-terminal-text-effects (system): Terminal text effects engine"
 ---
 
 # SigmaOS-terminal-text-effects Maintenance & Parity Skill
