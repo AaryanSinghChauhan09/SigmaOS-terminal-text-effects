@@ -4,7 +4,7 @@ Terminal text effects engine
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-terminal-text-effects`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
